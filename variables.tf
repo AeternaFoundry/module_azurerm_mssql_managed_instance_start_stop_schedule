@@ -11,6 +11,11 @@ Required:
 Optional:
     - description
     - timezone_id
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -23,6 +28,12 @@ EOT
       stop_day   = string
       stop_time  = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -32,5 +43,46 @@ EOT
     ])
     error_message = "Each schedule list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_instance_start_stop_schedules : (
+        alltrue([for item in v.schedule : (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], item.start_day))])
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_instance_start_stop_schedules : (
+        alltrue([for item in v.schedule : (length(item.start_time) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_instance_start_stop_schedules : (
+        alltrue([for item in v.schedule : (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], item.stop_day))])
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_instance_start_stop_schedules : (
+        alltrue([for item in v.schedule : (length(item.stop_time) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_instance_start_stop_schedules : (
+        v.timezone_id == null || (length(v.timezone_id) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

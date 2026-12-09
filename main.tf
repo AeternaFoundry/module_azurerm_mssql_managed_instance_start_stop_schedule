@@ -14,5 +14,15 @@ resource "azurerm_mssql_managed_instance_start_stop_schedule" "mssql_managed_ins
       stop_time  = schedule.value.stop_time
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
